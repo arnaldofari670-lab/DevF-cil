@@ -1,0 +1,73 @@
+name: DevFacil 1.1.3b
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > v113b.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/v112.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('base6.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'base6.sh'], check=True)
+          def cambiar(p, a, b):
+              s = open(p, encoding='utf-8').read()
+              assert a in s, a
+              open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          cambiar(j, 'import rikka.shizuku.Shizuku;', 'import android.net.wifi.WifiConfiguration;\nimport android.net.wifi.WifiManager;\nimport rikka.shizuku.Shizuku;\nimport rikka.shizuku.ShizukuBinderWrapper;\nimport rikka.shizuku.SystemServiceHelper;')
+          nuevo = r'''  private void wifis(LinearLayout box) {
+              LinearLayout antes = list;
+              list = box;
+              text("Wi-Fi guardadas", 28);
+              text("Nombre y contraseña de las redes guardadas en el teléfono.", 14);
+              try {
+                Class<?> stubC = Class.forName("android.net.wifi.IWifiManager$Stub");
+                Object iface = stubC.getMethod("asInterface", android.os.IBinder.class)
+                    .invoke(null, new ShizukuBinderWrapper(SystemServiceHelper.getSystemService("wifi")));
+                Class<?> ifaceC = Class.forName("android.net.wifi.IWifiManager");
+                java.lang.reflect.Method metodo;
+                Object resultado;
+                try {
+                  metodo = ifaceC.getMethod("getPrivilegedConfiguredNetworks", String.class, String.class, android.os.Bundle.class);
+                  resultado = metodo.invoke(iface, "com.devfacil", null, null);
+                } catch (NoSuchMethodException e1) {
+                  try {
+                    metodo = ifaceC.getMethod("getPrivilegedConfiguredNetworks", String.class, String.class);
+                    resultado = metodo.invoke(iface, "com.devfacil", null);
+                  } catch (NoSuchMethodException e2) {
+                    metodo = ifaceC.getMethod("getPrivilegedConfiguredNetworks");
+                    resultado = metodo.invoke(iface);
+                  }
+                }
+                java.util.List<?> redes;
+                if (resultado instanceof android.content.pm.ParceledListSlice) redes = ((android.content.pm.ParceledListSlice<?>) resultado).getList();
+                else redes = (java.util.List<?>) resultado;
+                if (redes.isEmpty()) text("No se encontró ninguna.", 15);
+                for (Object o : redes) {
+                  WifiConfiguration r = (WifiConfiguration) o;
+                  String n = r.SSID == null ? "(oculta)" : r.SSID.replace("\"", "");
+                  String p = r.preSharedKey == null ? "(sin contraseña)" : r.preSharedKey.replace("\"", "");
+                  text(n, 18);
+                  text(p, 14);
+                }
+              } catch (Throwable e) { text("No se pudo leer: " + e, 14); }
+              list = antes;
+            }
+
+          '''
+          cambiar(j, '  private void llenarInfo(LinearLayout box) {', nuevo + '  private void llenarInfo(LinearLayout box) {')
+          cambiar(j, 'Cómo usarla", 20);', 'Cómo usarla", 20);\n      button("Ver Wi-Fi guardadas", () -> wifis(box));')
+          cambiar(j, '1.1.2', '1.1.3b')
+          cambiar('app/build.gradle', "versionCode 14; versionName '1.1.2'", "versionCode 15; versionName '1.1.3b'")
+          FIN
+          python3 v113b.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.1.3b, path: app/build/outputs/apk/debug/app-debug.apk }
