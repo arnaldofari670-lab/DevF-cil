@@ -1,4 +1,4 @@
-name: DevFacil 1.2fix
+name: DevFacil 1.2fix2
 on: [push, workflow_dispatch]
 jobs:
   apk:
@@ -8,12 +8,12 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: |
-          cat > v12fix.py <<'FIN'
+          cat > v12fix2.py <<'FIN'
           import subprocess, textwrap
           y = open('.github/workflows/v111.yml', encoding='utf-8').read()
           base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
-          open('base8.sh', 'w', encoding='utf-8').write(base + '\n')
-          subprocess.run(['bash', '-e', 'base8.sh'], check=True)
+          open('base9.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'base9.sh'], check=True)
           j = 'app/src/main/java/com/devfacil/MainActivity.java'
           s = open(j, encoding='utf-8').read()
           def una(a, b):
@@ -33,15 +33,23 @@ jobs:
             nota(row, card);''')
           nuevo = '''  private void nota(String row, LinearLayout card) {
               String n = row.split("\\\\|")[1];
-              EditText e = new EditText(this);
-              e.setHint("Tu nota (opcional)");
-              e.setTextSize(13);
-              e.setText(getPreferences(0).getString("nota_" + n, ""));
-              e.setBackgroundColor(0);
-              e.setTextColor(0xFF94A3B8);
-              e.setPadding(0, 16, 0, 0);
-              card.addView(e);
-              e.setOnFocusChangeListener((v, foco) -> { if (!foco) getPreferences(0).edit().putString("nota_" + n, e.getText().toString()).apply(); });
+              TextView v = new TextView(this);
+              String guardada = getPreferences(0).getString("nota_" + n, "");
+              v.setText(guardada.isEmpty() ? "+ Agregar nota" : "📝 " + guardada);
+              v.setTextSize(13);
+              v.setTextColor(0xFF64748B);
+              v.setPadding(0, 16, 0, 0);
+              card.addView(v);
+              v.setOnClickListener(x -> {
+                EditText e = new EditText(this);
+                e.setText(guardada);
+                new AlertDialog.Builder(this).setTitle("Nota").setView(e)
+                  .setPositiveButton("Guardar", (d, i) -> {
+                    String t = e.getText().toString();
+                    getPreferences(0).edit().putString("nota_" + n, t).apply();
+                    v.setText(t.isEmpty() ? "+ Agregar nota" : "📝 " + t);
+                  }).setNegativeButton("Cancelar", null).show();
+              });
             }
 
           '''
@@ -53,9 +61,9 @@ jobs:
           gs = open(g, encoding='utf-8').read().replace("versionCode 13; versionName '1.1.1'", "versionCode 15; versionName '1.2'")
           open(g, 'w', encoding='utf-8').write(gs)
           FIN
-          python3 v12fix.py
+          python3 v12fix2.py
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
-        with: { name: DevFacil-1.2fix, path: app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: DevFacil-1.2fix2, path: app/build/outputs/apk/debug/app-debug.apk }
