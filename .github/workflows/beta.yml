@@ -1,0 +1,29 @@
+name: DevFacil 10 beta
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > beta.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/rapida.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('version.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'version.sh'], check=True)
+          def cambiar(p, a, b):
+              s = open(p, encoding='utf-8').read()
+              assert a in s, a
+              open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+          cambiar('app/src/main/java/com/devfacil/MainActivity.java', 'text("DevFácil", 28);', 'text("DevFácil", 28); text("Versión 10 beta", 13);')
+          cambiar('app/build.gradle', "versionCode 1; versionName '0.1'", "versionCode 10; versionName '10 beta'")
+          FIN
+          python3 beta.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-10-beta, path: app/build/outputs/apk/debug/app-debug.apk }
