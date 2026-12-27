@@ -1,0 +1,28 @@
+name: DevFacil completa
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          if [ ! -f clave.jks ]; then
+            keytool -genkeypair -keystore clave.jks -storepass android -keypass android -alias k -keyalg RSA -validity 10000 -dname CN=DevFacil
+            git config user.name bot
+            git config user.email bot@users.noreply.github.com
+            git add clave.jks
+            git commit -m clave
+            git push
+          fi
+          unzip -o DevFacil.zip
+          cp MainActivity.java app/src/main/java/com/devfacil/MainActivity.java
+          echo "android { compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }; signingConfigs { debug { storeFile rootProject.file('clave.jks'); storePassword 'android'; keyAlias 'k'; keyPassword 'android' } } }" >> app/build.gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-APK, path: app/build/outputs/apk/debug/app-debug.apk }
