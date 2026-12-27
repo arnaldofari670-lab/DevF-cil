@@ -1,0 +1,41 @@
+name: DevFacil flotante
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > flotar.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/barra.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('      - uses: gradle', 1)[0])
+          open('base.sh', 'w', encoding='utf-8').write(base)
+          subprocess.run(['bash', '-e', 'base.sh'], check=True)
+          p = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(p, encoding='utf-8').read()
+          nuevo = '''root.removeView(s);
+              root.removeView(t);
+              FrameLayout capas = new FrameLayout(this);
+              capas.addView(s, new FrameLayout.LayoutParams(-1, -1));
+              capas.addView(t, new FrameLayout.LayoutParams(-1, -1));
+              FrameLayout.LayoutParams flota = new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+              flota.setMargins(0, 0, 0, (int) (14 * dp));
+              row.setElevation(12 * dp);
+              capas.addView(row, flota);
+              root.addView(capas, new LinearLayout.LayoutParams(-1, -1));
+              s.setClipToPadding(false);
+              s.setPadding(0, 0, 0, (int) (96 * dp));
+              t.setPadding((int) (16 * dp), (int) (8 * dp), (int) (16 * dp), (int) (96 * dp));'''
+          assert 'root.addView(row, abajo);' in s
+          s = s.replace('root.addView(row, abajo);', nuevo, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          FIN
+          python3 flotar.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-APK, path: app/build/outputs/apk/debug/app-debug.apk }
