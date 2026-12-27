@@ -1,0 +1,63 @@
+name: DevFacil 1.1.1
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > v111.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/v11.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('base3.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'base3.sh'], check=True)
+          def cambiar(p, a, b):
+              s = open(p, encoding='utf-8').read()
+              assert a in s, a
+              open(p, 'w', encoding='utf-8').write(s.replace(a, b, 1))
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          cambiar(j, 'private void draw() {', 'private final Runnable pintar = this::dibujar;\n  private void draw() { ui.removeCallbacks(pintar); ui.post(pintar); }\n  private void dibujar() {')
+          cambiar(j, 'box[1].getChildCount() == 0) llenarApps(box[1]);', 'box[1].getChildCount() == 0) cargarApps(box[1]);')
+          nuevo = r'''  private void cargarApps(LinearLayout box) {
+              LinearLayout antes = list;
+              list = box;
+              text("Apps", 28);
+              TextView estado = text("Cargando…", 14);
+              list = antes;
+              new Thread(() -> {
+                PackageManager pm = getPackageManager();
+                java.util.List<String[]> apps = new java.util.ArrayList<>();
+                for (android.content.pm.ApplicationInfo i : pm.getInstalledApplications(0))
+                  if ((i.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0)
+                    apps.add(new String[]{pm.getApplicationLabel(i).toString(), i.packageName});
+                apps.sort((x, z) -> x[0].compareToIgnoreCase(z[0]));
+                ui.post(() -> { estado.setText("Toca una para ver sus ajustes."); agregarApps(box, apps, 0); });
+              }).start();
+            }
+
+            private void agregarApps(LinearLayout box, java.util.List<String[]> apps, int desde) {
+              LinearLayout antes = list;
+              list = box;
+              int hasta = Math.min(desde + 8, apps.size());
+              for (String[] app : apps.subList(desde, hasta))
+                button(app[0], () -> startActivity(new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + app[1]))));
+              list = antes;
+              if (hasta < apps.size()) ui.postDelayed(() -> agregarApps(box, apps, hasta), 16);
+            }
+
+          '''
+          cambiar(j, '  private void openDev() {', nuevo + '  private void openDev() {')
+          cambiar(j, 'Versión 1.1', 'Versión 1.1.1')
+          cambiar(j, 'DevFácil 1.1,', 'DevFácil 1.1.1,')
+          cambiar('app/build.gradle', "versionCode 12; versionName '1.1'", "versionCode 13; versionName '1.1.1'")
+          FIN
+          python3 v111.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.1.1, path: app/build/outputs/apk/debug/app-debug.apk }
