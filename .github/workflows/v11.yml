@@ -1,0 +1,161 @@
+name: DevFacil 1.1
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > v11.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/oficial.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('base2.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'base2.sh'], check=True)
+          def cambiar(p, a, b):
+              s = open(p, encoding='utf-8').read()
+              assert a in s, a
+              open(p, 'w', encoding='utf-8').write(s.replace(a, b, 1))
+          iconos = {'estrella': 'M12,3L14.7,8.8L21,9.6L16.4,14L17.6,20.3L12,17.2L6.4,20.3L7.6,14L3,9.6L9.3,8.8Z',
+            'apps': 'M4,4h6v6H4Z M14,4h6v6h-6Z M4,14h6v6H4Z M14,14h6v6h-6Z',
+            'info': 'M3,12a9,9 0,1 0,18 0a9,9 0,1 0,-18 0 M12,11V17 M12,7.5V7.6'}
+          for n, d in iconos.items():
+              open('app/src/main/res/drawable/%s.xml' % n, 'w').write('<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#2DD4BF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="%s"/></vector>' % d)
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          cambiar('app/src/main/AndroidManifest.xml', '<application', '<uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>\n <application')
+          cambiar(j, 'import android.widget.*;', 'import android.view.View;\nimport android.widget.*;')
+          cambiar(j, 'etiqueta(row, card);', 'etiqueta(row, card);\n      estrella(row, card);')
+          cambiar(j, 'setContentView(root);', 'setContentView(root);\n    masPestanas(s, t, row, a, b, capas);')
+          nuevo = r'''  private LinearLayout favBox;
+            private final java.util.HashMap<String, TextView> marcas = new java.util.HashMap<>();
+
+            private java.util.Set<String> favs() {
+              return new java.util.HashSet<>(getPreferences(0).getStringSet("fav", new java.util.HashSet<>()));
+            }
+
+            private String marca(String n) { return favs().contains(n) ? "Quitar de favoritos" : "Agregar a favoritos"; }
+
+            private void estrella(String row, LinearLayout card) {
+              String n = row.split("\\|")[1];
+              boolean enFavs = card.getParent() == favBox;
+              TextView v = new TextView(this);
+              v.setText(marca(n));
+              v.setTextColor(0xFF2DD4BF);
+              v.setPadding(0, 28, 0, 8);
+              card.addView(v);
+              if (!enFavs) marcas.put(n, v);
+              v.setOnClickListener(x -> {
+                java.util.Set<String> f = favs();
+                if (!f.remove(n)) f.add(n);
+                getPreferences(0).edit().putStringSet("fav", f).apply();
+                v.setText(marca(n));
+                TextView m = marcas.get(n);
+                if (m != null) m.setText(marca(n));
+                if (enFavs) llenarFavs();
+              });
+            }
+
+            private void llenarFavs() {
+              LinearLayout antes = list;
+              list = favBox;
+              list.removeAllViews();
+              text("Favoritos", 28);
+              java.util.Set<String> f = favs();
+              if (f.isEmpty()) text("En Opciones toca \"Agregar a favoritos\".", 15);
+              for (String row : ITEMS) if (!row.startsWith("#") && f.contains(row.split("\\|")[1])) item(row);
+              list = antes;
+            }
+
+            private void llenarApps(LinearLayout box) {
+              LinearLayout antes = list;
+              list = box;
+              list.removeAllViews();
+              text("Apps", 28);
+              text("Las que instalaste. Toca una para ver sus ajustes.", 14);
+              PackageManager pm = getPackageManager();
+              java.util.List<android.content.pm.ApplicationInfo> apps = pm.getInstalledApplications(0);
+              apps.sort(new android.content.pm.ApplicationInfo.DisplayNameComparator(pm));
+              for (android.content.pm.ApplicationInfo i : apps) {
+                if ((i.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+                button(pm.getApplicationLabel(i).toString(), () -> startActivity(new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + i.packageName))));
+              }
+              list = antes;
+            }
+
+            private void llenarInfo(LinearLayout box) {
+              LinearLayout antes = list;
+              list = box;
+              list.removeAllViews();
+              ActivityManager.MemoryInfo ram = new ActivityManager.MemoryInfo();
+              getSystemService(ActivityManager.class).getMemoryInfo(ram);
+              StatFs disco = new StatFs(Environment.getDataDirectory().getPath());
+              int bat = getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+              text("Acerca de", 28);
+              text("DevFácil 1.1, hecha en equipo.", 15);
+              text("Mi teléfono", 20);
+              text("Modelo: " + Build.MODEL + "\nAndroid: " + Build.VERSION.RELEASE + "\nBatería: " + bat + " %"
+                  + "\nAlmacenamiento libre: " + disco.getAvailableBytes() / 1000000000L + " de " + disco.getTotalBytes() / 1000000000L + " GB"
+                  + "\nRAM libre: " + ram.availMem / 1000000 + " de " + ram.totalMem / 1000000 + " MB", 15);
+              text("Cómo usarla", 20);
+              text("Inicia Shizuku Next, abre DevFácil y da permiso.\n\nVerde: tranquilo.\nAmarillo: con cuidado.\nRojo: mejor no tocar.", 15);
+              list = antes;
+            }
+
+            private void masPestanas(View op, View term, LinearLayout row, Button a, Button b, FrameLayout capas) {
+              float d = getResources().getDisplayMetrics().density;
+              int pad = (int) (16 * d);
+              LinearLayout[] box = new LinearLayout[3];
+              View[] paginas = {op, term, null, null, null};
+              for (int i = 0; i < 3; i++) {
+                box[i] = new LinearLayout(this);
+                box[i].setOrientation(LinearLayout.VERTICAL);
+                box[i].setPadding(pad, pad, pad, (int) (100 * d));
+                ScrollView sv = new ScrollView(this);
+                sv.addView(box[i]);
+                sv.setVisibility(View.INVISIBLE);
+                capas.addView(sv, capas.indexOfChild(row), new FrameLayout.LayoutParams(-1, -1));
+                paginas[i + 2] = sv;
+              }
+              favBox = box[0];
+              int[] iconos = {R.drawable.ajustes, R.drawable.consola, R.drawable.estrella, R.drawable.apps, R.drawable.info};
+              Button[] bt = {a, b, new Button(this), new Button(this), new Button(this)};
+              for (int i = 0; i < 5; i++) {
+                if (i > 1) row.addView(bt[i]);
+                bt[i].setStateListAnimator(null);
+                bt[i].setForeground(getDrawable(iconos[i]));
+                bt[i].setForegroundGravity(android.view.Gravity.CENTER);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (56 * d), (int) (56 * d));
+                lp.setMargins((int) (4 * d), 0, (int) (4 * d), 0);
+                bt[i].setLayoutParams(lp);
+              }
+              java.util.function.IntConsumer ver = n -> {
+                for (int i = 0; i < 5; i++) {
+                  android.graphics.drawable.GradientDrawable c = new android.graphics.drawable.GradientDrawable();
+                  c.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                  c.setColor(i == n ? 0xFF3B4259 : 0);
+                  bt[i].setBackground(c);
+                  bt[i].setForegroundTintList(android.content.res.ColorStateList.valueOf(i == n ? 0xFFE0E7FF : 0xFF9CA3AF));
+                  paginas[i].setVisibility(i == n ? View.VISIBLE : View.INVISIBLE);
+                }
+                if (n == 2) llenarFavs();
+                if (n == 3 && box[1].getChildCount() == 0) llenarApps(box[1]);
+                if (n == 4) llenarInfo(box[2]);
+              };
+              for (int i = 0; i < 5; i++) { int n = i; bt[i].setOnClickListener(x -> ver.accept(n)); }
+              ver.accept(0);
+            }
+
+          '''
+          cambiar(j, '  private void openDev() {', nuevo + '  private void openDev() {')
+          cambiar(j, 'Versión 1.0', 'Versión 1.1')
+          cambiar('app/build.gradle', "versionCode 11; versionName '1.0'", "versionCode 12; versionName '1.1'")
+          FIN
+          python3 v11.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.1, path: app/build/outputs/apk/debug/app-debug.apk }
