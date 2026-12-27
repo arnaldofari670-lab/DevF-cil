@@ -1,0 +1,30 @@
+name: DevFacil rapida
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > rapida.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/flotante.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('previo.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'previo.sh'], check=True)
+          p = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(p, encoding='utf-8').read()
+          assert 'marcar.accept(0); draw(); });' in s
+          s = s.replace('marcar.accept(0); draw(); });', 'marcar.accept(0); });')
+          s = s.replace('android.view.View.GONE); marcar', 'android.view.View.INVISIBLE); marcar')
+          s = s.replace('t.setVisibility(android.view.View.GONE);', 't.setVisibility(android.view.View.INVISIBLE);')
+          open(p, 'w', encoding='utf-8').write(s)
+          FIN
+          python3 rapida.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-APK, path: app/build/outputs/apk/debug/app-debug.apk }
