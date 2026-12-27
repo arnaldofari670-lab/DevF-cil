@@ -1,0 +1,29 @@
+name: DevFacil 1.0 oficial
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > oficial.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/botones.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('base1.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'base1.sh'], check=True)
+          def cambiar(p, a, b):
+              s = open(p, encoding='utf-8').read()
+              assert a in s, a
+              open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+          cambiar('app/src/main/java/com/devfacil/MainActivity.java', 'Versión 10 beta', 'Versión 1.0')
+          cambiar('app/build.gradle', "versionCode 10; versionName '10 beta'", "versionCode 11; versionName '1.0'")
+          FIN
+          python3 oficial.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.0, path: app/build/outputs/apk/debug/app-debug.apk }
