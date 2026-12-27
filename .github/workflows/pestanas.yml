@@ -1,0 +1,103 @@
+name: DevFacil pestanas
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          unzip -o DevFacil.zip
+          cp MainActivity.java app/src/main/java/com/devfacil/MainActivity.java
+          sed -i 's/Theme.DeviceDefault.DayNight/Theme.DeviceDefault.NoActionBar/' app/src/main/AndroidManifest.xml
+          cat > tabs.py <<'FIN'
+          import re, textwrap
+          y = open('.github/workflows/diseno.yml', encoding='utf-8').read()
+          code = textwrap.dedent(re.split(r'\n\s*FIN\n', y.split("<<'FIN'\n", 1)[1])[0])
+          code = code.replace("cambiar('list.removeAllViews();'", "print('list.removeAllViews();'")
+          code = code.replace('@Override protected void onStop() { super.onStop(); open = false; draw(); }', '')
+          exec(code)
+          p = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(p, encoding='utf-8').read()
+          nuevo = r'''  private void tabs(ScrollView s) {
+              LinearLayout root = new LinearLayout(this);
+              root.setOrientation(LinearLayout.VERTICAL);
+              root.setBackgroundColor(0xFF0B1117);
+              root.setFitsSystemWindows(true);
+              LinearLayout row = new LinearLayout(this);
+              Button a = new Button(this);
+              Button b = new Button(this);
+              a.setText("Opciones");
+              b.setText("Terminal");
+              row.addView(a, new LinearLayout.LayoutParams(0, -2, 1));
+              row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+              LinearLayout t = new LinearLayout(this);
+              t.setOrientation(LinearLayout.VERTICAL);
+              t.setPadding(32, 16, 32, 16);
+              TextView out = new TextView(this);
+              out.setText("Terminal de DevFácil (no es Termux completo).\nPrueba: getprop ro.product.model\nNo pegues comandos que no entiendas.\n");
+              out.setTextColor(0xFF4ADE80);
+              out.setTypeface(android.graphics.Typeface.MONOSPACE);
+              out.setTextIsSelectable(true);
+              ScrollView os = new ScrollView(this);
+              os.addView(out);
+              EditText in = new EditText(this);
+              in.setHint("Escribe un comando");
+              in.setTextColor(0xFFF1F5F9);
+              in.setHintTextColor(0xFF64748B);
+              in.setInputType(524289);
+              Button go = new Button(this);
+              go.setText("Ejecutar");
+              go.setOnClickListener(v -> {
+                String c = in.getText().toString().trim();
+                if (c.isEmpty()) return;
+                Runnable r = () -> { in.setText(""); terminal(c, out, os); };
+                if (c.matches("(?s).*\\b(rm|reboot|uninstall|disable|disable-user|clear|delete|dd|wm|settings)\\b.*"))
+                  new AlertDialog.Builder(this).setTitle("Cuidado").setMessage("Este comando puede cambiar o borrar cosas:\n" + c)
+                    .setPositiveButton("Ejecutar", (d, i) -> r.run()).setNegativeButton("Cancelar", null).show();
+                else r.run();
+              });
+              t.addView(os, new LinearLayout.LayoutParams(-1, 0, 1));
+              t.addView(in);
+              t.addView(go);
+              root.addView(row);
+              root.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
+              root.addView(t, new LinearLayout.LayoutParams(-1, 0, 1));
+              t.setVisibility(android.view.View.GONE);
+              a.setTextColor(0xFF2DD4BF);
+              b.setTextColor(0xFF94A3B8);
+              a.setOnClickListener(v -> { s.setVisibility(android.view.View.VISIBLE); t.setVisibility(android.view.View.GONE); a.setTextColor(0xFF2DD4BF); b.setTextColor(0xFF94A3B8); draw(); });
+              b.setOnClickListener(v -> { t.setVisibility(android.view.View.VISIBLE); s.setVisibility(android.view.View.GONE); b.setTextColor(0xFF2DD4BF); a.setTextColor(0xFF94A3B8); });
+              setContentView(root);
+            }
+
+            private void terminal(String c, TextView out, ScrollView os) {
+              out.append("\n$ " + c + "\n");
+              new Thread(() -> {
+                String res;
+                try {
+                  if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) throw new Exception("Falta Shizuku o el permiso");
+                  java.lang.reflect.Method m = Shizuku.class.getDeclaredMethod("newProcess", String[].class, String[].class, String.class);
+                  m.setAccessible(true);
+                  java.lang.Process pr = (java.lang.Process) m.invoke(null, new String[]{"timeout", "20", "sh", "-c", c + " 2>&1"}, null, null);
+                  res = new String(pr.getInputStream().readAllBytes());
+                  if (res.length() > 20000) res = res.substring(res.length() - 20000);
+                } catch (Exception e) { res = "Error: " + e.getMessage(); }
+                String f = res;
+                ui.post(() -> { out.append(f); os.post(() -> os.fullScroll(android.view.View.FOCUS_DOWN)); });
+              }).start();
+            }
+
+          '''
+          s = s.replace('setContentView(s);', 'tabs(s);', 1)
+          s = s.replace('  private void openDev() {', nuevo + '  private void openDev() {', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          FIN
+          python3 tabs.py
+          echo "android { compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }; signingConfigs { debug { storeFile rootProject.file('clave.jks'); storePassword 'android'; keyAlias 'k'; keyPassword 'android' } } }" >> app/build.gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-APK, path: app/build/outputs/apk/debug/app-debug.apk }
