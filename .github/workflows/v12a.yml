@@ -24,6 +24,7 @@ jobs:
               global s
               assert s.count(a) >= 1, a
               s = s.replace(a, b, 1)
+          una('import android.os.*;', 'import android.content.SharedPreferences;\nimport android.os.*;')
           una('private LinearLayout list;', '''private LinearLayout list;
             private int accent, accentTxt, bgPage, bgCard, bgPill, txtPrimary, txtSecondary;
             private boolean claro;''')
