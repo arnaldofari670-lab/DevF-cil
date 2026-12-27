@@ -1,0 +1,46 @@
+name: DevFacil botones
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > botones.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/beta.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('anterior.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'anterior.sh'], check=True)
+          p = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(p, encoding='utf-8').read()
+          estilo = '''float d = getResources().getDisplayMetrics().density;
+              for (Button x : new Button[]{go, lib}) {
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setColor(0xFF2DD4BF);
+                g.setCornerRadius(22 * d);
+                x.setBackground(g);
+                x.setStateListAnimator(null);
+                x.setTextColor(0xFF042F2E);
+                x.setAllCaps(false);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(x == lib ? (int) (72 * d) : -2, (int) ((x == lib ? 64 : 52) * d));
+                lp.setMargins((int) (8 * d), 0, 0, 0);
+                x.setLayoutParams(lp);
+              }
+              lib.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(0xFF042F2E));
+              lib.setPadding(0, (int) (10 * d), 0, (int) (4 * d));
+              go.setPadding((int) (18 * d), 0, (int) (18 * d), 0);
+              barra.setGravity(android.view.Gravity.CENTER_VERTICAL);
+              t.addView(barra);'''
+          assert 't.addView(barra);' in s
+          s = s.replace('t.addView(barra);', estilo, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          FIN
+          python3 botones.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-10-beta, path: app/build/outputs/apk/debug/app-debug.apk }
