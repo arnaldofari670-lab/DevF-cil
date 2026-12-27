@@ -1,0 +1,106 @@
+name: DevFacil biblioteca
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          unzip -o DevFacil.zip
+          cp MainActivity.java app/src/main/java/com/devfacil/MainActivity.java
+          sed -i 's/Theme.DeviceDefault.DayNight/Theme.DeviceDefault.NoActionBar/' app/src/main/AndroidManifest.xml
+          cat > extra.py <<'FIN'
+          import re, textwrap
+          y = open('.github/workflows/pestanas.yml', encoding='utf-8').read()
+          exec(textwrap.dedent(re.split(r'\n\s*FIN\n', y.split("<<'FIN'\n", 1)[1])[0]))
+          p = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(p, encoding='utf-8').read()
+          def poner(a, b):
+              global s
+              assert a in s, a
+              s = s.replace(a, b, 1)
+          poner('item0(row);', 'item0(row);\n      etiqueta(row, card);')
+          poner('for (String row : ITEMS) item(row);', 'buscador();\n    for (String row : ITEMS) item(row);')
+          poner('h.setPadding(16, 56, 0, 12);', 'h.setPadding(16, 56, 0, 12);\n      h.setTag("#");')
+          poner('t.addView(in);', 'LinearLayout barra = new LinearLayout(this);\n    barra.addView(in, new LinearLayout.LayoutParams(0, -2, 1));')
+          poner('t.addView(go);', '''barra.addView(go);
+              Button lib = new Button(this);
+              lib.setText("📓\\nBiblioteca");
+              lib.setTextSize(10);
+              lib.setAllCaps(false);
+              lib.setPadding(0, 0, 0, 0);
+              lib.setOnClickListener(v -> biblioteca(in));
+              int lado = Math.round(72 * getResources().getDisplayMetrics().density);
+              barra.addView(lib, new LinearLayout.LayoutParams(lado, lado));
+              t.addView(barra);''')
+          nuevo = r'''  private void etiqueta(String row, LinearLayout card) {
+              String n = row.split("\\|")[1];
+              card.setTag(n);
+              TextView e = new TextView(this);
+              if (n.matches(".*(OEM|módem|Depuración USB|depuración USB|Depuración inalámbrica|compatibilidad|temperatura).*")) {
+                e.setText("● Mejor no tocar"); e.setTextColor(0xFFF87171);
+              } else if (n.matches("(Escala|Mostrar|Ubicación del puntero|Pantalla activa|Burbujas|Memoria|Servicios|Ver |Depurar|Simular espacio).*")) {
+                e.setText("● Tranquilo"); e.setTextColor(0xFF4ADE80);
+              } else {
+                e.setText("● Con cuidado"); e.setTextColor(0xFFFACC15);
+              }
+              card.addView(e);
+            }
+
+            private String limpio(String x) {
+              return java.text.Normalizer.normalize(x, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase();
+            }
+
+            private void buscador() {
+              EditText q = new EditText(this);
+              q.setHint("🔍 Buscar opción");
+              q.setSingleLine(true);
+              q.setTextColor(0xFFF1F5F9);
+              q.setHintTextColor(0xFF64748B);
+              list.addView(q);
+              q.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
+                public void onTextChanged(CharSequence a, int b, int c, int d) {}
+                public void afterTextChanged(android.text.Editable ed) {
+                  String f = limpio(ed.toString().trim());
+                  for (int i = 0; i < list.getChildCount(); i++) {
+                    android.view.View v = list.getChildAt(i);
+                    Object tag = v.getTag();
+                    if (tag == null) continue;
+                    boolean ver = f.isEmpty() || (!tag.equals("#") && limpio(tag.toString()).contains(f));
+                    v.setVisibility(ver ? android.view.View.VISIBLE : android.view.View.GONE);
+                  }
+                }
+              });
+            }
+
+            private void biblioteca(EditText in) {
+              String[][] c = {
+                {"Modelo del teléfono", "getprop ro.product.model"},
+                {"Versión de Android", "getprop ro.build.version.release"},
+                {"Batería", "dumpsys battery"},
+                {"Almacenamiento", "df -h /data"},
+                {"Memoria RAM", "cat /proc/meminfo"},
+                {"Apps instaladas por ti", "pm list packages -3"},
+                {"Tiempo encendido", "uptime"},
+                {"Permisos de la terminal", "id"}
+              };
+              String[] nombres = new String[c.length];
+              for (int i = 0; i < c.length; i++) nombres[i] = c[i][0] + "\n" + c[i][1];
+              new AlertDialog.Builder(this).setTitle("📓 Biblioteca")
+                .setItems(nombres, (d, i) -> { in.setText(c[i][1]); in.setSelection(in.length()); }).show();
+            }
+
+          '''
+          poner('  private void openDev() {', nuevo + '  private void openDev() {')
+          open(p, 'w', encoding='utf-8').write(s)
+          FIN
+          python3 extra.py
+          echo "android { compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }; signingConfigs { debug { storeFile rootProject.file('clave.jks'); storePassword 'android'; keyAlias 'k'; keyPassword 'android' } } }" >> app/build.gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-APK, path: app/build/outputs/apk/debug/app-debug.apk }
