@@ -1,4 +1,4 @@
-name: DevFacil 1.2a
+name: DevFacil 1.2fix
 on: [push, workflow_dispatch]
 jobs:
   apk:
@@ -8,51 +8,23 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: |
-          cat > v12a.py <<'FIN'
+          cat > v12fix.py <<'FIN'
           import subprocess, textwrap
           y = open('.github/workflows/v111.yml', encoding='utf-8').read()
           base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
-          open('base7.sh', 'w', encoding='utf-8').write(base + '\n')
-          subprocess.run(['bash', '-e', 'base7.sh'], check=True)
+          open('base8.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'base8.sh'], check=True)
           j = 'app/src/main/java/com/devfacil/MainActivity.java'
           s = open(j, encoding='utf-8').read()
-          def cambiar(a, b):
-              global s
-              assert a in s, a
-              s = s.replace(a, b)
           def una(a, b):
               global s
               assert s.count(a) >= 1, a
               s = s.replace(a, b, 1)
-          una('import android.os.*;', 'import android.content.SharedPreferences;\nimport android.os.*;')
-          una('private LinearLayout list;', '''private LinearLayout list;
-            private int accent, accentTxt, bgPage, bgCard, bgPill, txtPrimary, txtSecondary;
-            private boolean claro;''')
-          una('super.onCreate(b);\n    list = new LinearLayout(this);', '''super.onCreate(b);
-            SharedPreferences prefs0 = getPreferences(0);
-            int[][] paletas = {{0xFF2DD4BF, 0xFF042F2E}, {0xFF60A5FA, 0xFF0C2340}, {0xFFC084FC, 0xFF2E1065}, {0xFFFB923C, 0xFF431407}};
-            int colorIdx = prefs0.getInt("color_idx", 0);
-            accent = paletas[colorIdx][0];
-            accentTxt = paletas[colorIdx][1];
-            claro = prefs0.getBoolean("claro", false);
-            bgPage = claro ? 0xFFF8FAFC : 0xFF0B1117;
-            bgCard = claro ? 0xFFFFFFFF : 0xFF17212B;
-            bgPill = claro ? 0xFFE2E8F0 : 0xFF1B1E26;
-            txtPrimary = claro ? 0xFF0F172A : 0xFFF1F5F9;
-            txtSecondary = claro ? 0xFF475569 : 0xFF94A3B8;
-            list = new LinearLayout(this);''')
-          cambiar('0xFF2DD4BF', 'accent')
-          cambiar('0xFF042F2E', 'accentTxt')
-          cambiar('0xFF0B1117', 'bgPage')
-          cambiar('0xFF17212B', 'bgCard')
-          cambiar('0xFF1B1E26', 'bgPill')
-          cambiar('0xFFF1F5F9', 'txtPrimary')
-          cambiar('0xFF94A3B8', 'txtSecondary')
           una('capas.addView(row, flota);', '''capas.addView(row, flota);
               TextView splash = new TextView(this);
-              splash.setBackgroundColor(bgPage);
+              splash.setBackgroundColor(0xFF0B1117);
               splash.setText("DevFácil");
-              splash.setTextColor(accent);
+              splash.setTextColor(0xFF2DD4BF);
               splash.setTextSize(24);
               splash.setGravity(android.view.Gravity.CENTER);
               capas.addView(splash, new FrameLayout.LayoutParams(-1, -1));
@@ -66,7 +38,7 @@ jobs:
               e.setTextSize(13);
               e.setText(getPreferences(0).getString("nota_" + n, ""));
               e.setBackgroundColor(0);
-              e.setTextColor(txtSecondary);
+              e.setTextColor(0xFF94A3B8);
               e.setPadding(0, 16, 0, 0);
               card.addView(e);
               e.setOnFocusChangeListener((v, foco) -> { if (!foco) getPreferences(0).edit().putString("nota_" + n, e.getText().toString()).apply(); });
@@ -74,35 +46,16 @@ jobs:
 
           '''
           una('  private void openDev() {', nuevo + '  private void openDev() {')
-          una('Rojo: mejor no tocar.", 15);', '''Rojo: mejor no tocar.", 15);
-              text("Personalización", 20);
-              text("Color de acento", 15);
-              LinearLayout fila = new LinearLayout(this);
-              String[] nombresColor = {"Verde azulado", "Azul", "Violeta", "Naranja"};
-              for (int i = 0; i < 4; i++) {
-                int ii = i;
-                Button c = new Button(this);
-                c.setText(nombresColor[i]);
-                c.setAllCaps(false);
-                c.setOnClickListener(v -> { getPreferences(0).edit().putInt("color_idx", ii).apply(); recreate(); });
-                fila.addView(c);
-              }
-              list.addView(fila);
-              Switch modoClaro = new Switch(this);
-              modoClaro.setText("Modo claro");
-              modoClaro.setChecked(claro);
-              modoClaro.setOnCheckedChangeListener((v, on) -> { getPreferences(0).edit().putBoolean("claro", on).apply(); recreate(); });
-              list.addView(modoClaro);''')
-          cambiar('Versión 1.1.1', 'Versión 1.2')
-          cambiar('DevFácil 1.1.1,', 'DevFácil 1.2,')
+          una('Versión 1.1.1', 'Versión 1.2')
+          una('DevFácil 1.1.1,', 'DevFácil 1.2,')
           open(j, 'w', encoding='utf-8').write(s)
           g = 'app/build.gradle'
           gs = open(g, encoding='utf-8').read().replace("versionCode 13; versionName '1.1.1'", "versionCode 15; versionName '1.2'")
           open(g, 'w', encoding='utf-8').write(gs)
           FIN
-          python3 v12a.py
+          python3 v12fix.py
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
-        with: { name: DevFacil-1.2a, path: app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: DevFacil-1.2fix, path: app/build/outputs/apk/debug/app-debug.apk }
