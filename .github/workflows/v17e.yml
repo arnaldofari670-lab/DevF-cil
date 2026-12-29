@@ -1,0 +1,343 @@
+name: DevFacil 1.7e
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > base.py <<'ZZ1'
+          import subprocess, textwrap
+          y = open('.github/workflows/v15.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('base.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'base.sh'], check=True)
+          ZZ1
+          python3 base.py
+      - run: |
+          icono() {
+            echo "<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"24dp\" android:height=\"24dp\" android:viewportWidth=\"24\" android:viewportHeight=\"24\"><path android:strokeColor=\"#2DD4BF\" android:strokeWidth=\"1.8\" android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\" android:pathData=\"$2\"/></vector>" > app/src/main/res/drawable/$1.xml
+          }
+          icono paleta "M5,5H19V19H5Z M9,9m-2,0a2,2 0,1 0,4 0a2,2 0,1 0,-4 0"
+          icono sol "M12,12m-4,0a4,4 0,1 0,8 0a4,4 0,1 0,-8 0 M12,2V5 M12,19V22 M2,12H5 M19,12H22 M4.9,4.9L7,7 M17,17L19.1,19.1 M4.9,19.1L7,17 M17,7L19.1,4.9"
+      - run: |
+          cat > palabras.py <<'ZZ2'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('private int accent, accentTxt, bgPage, bgCard, bgPill, txtPrimary, txtSecondary;', 'private int accent, accentTxt, bgPage, bgCard, bgPill, txtPrimary, txtSecondary, colorIdx;\n  private static final String[] NOMBRES_COLOR = {"Verde azulado", "Azul", "Violeta", "Naranja"};')
+          una('int colorIdx = prefs0.getInt("color_idx", 0);', 'colorIdx = prefs0.getInt("color_idx", 0);')
+          open(j, 'w', encoding='utf-8').write(s)
+          ZZ2
+          python3 palabras.py
+      - run: |
+          cat > filas.py <<'ZZ3'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          marca = '  private void openDev() {'
+          nuevo = open('filas.txt', encoding='utf-8').read() + marca
+          assert s.count(marca) >= 1
+          s = s.replace(marca, nuevo, 1)
+          open(j, 'w', encoding='utf-8').write(s)
+          ZZ3
+          cat > filas.txt <<'ZZ4'
+          private void filaAjuste(int icono, String titulo, String subtitulo, Runnable alTocar) {
+            LinearLayout fila = new LinearLayout(this);
+            fila.setOrientation(LinearLayout.HORIZONTAL);
+            fila.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            fila.setPadding(0, 24, 0, 24);
+            ImageView ic = new ImageView(this);
+            ic.setImageResource(icono);
+            ic.setColorFilter(txtSecondary);
+            int tam = (int) (24 * getResources().getDisplayMetrics().density);
+            int margen = (int) (20 * getResources().getDisplayMetrics().density);
+            LinearLayout.LayoutParams lpIcon = new LinearLayout.LayoutParams(tam, tam);
+            lpIcon.setMargins(0, 0, margen, 0);
+            fila.addView(ic, lpIcon);
+            LinearLayout textos = new LinearLayout(this);
+            textos.setOrientation(LinearLayout.VERTICAL);
+            TextView t = new TextView(this);
+            t.setText(titulo);
+            t.setTextSize(16);
+            t.setTextColor(txtPrimary);
+            TextView sub = new TextView(this);
+            sub.setText(subtitulo);
+            sub.setTextSize(13);
+            sub.setTextColor(txtSecondary);
+            textos.addView(t);
+            textos.addView(sub);
+            fila.addView(textos, new LinearLayout.LayoutParams(0, -2, 1));
+            if (alTocar != null) fila.setOnClickListener(v -> alTocar.run());
+            list.addView(fila);
+          }
+          private void filaInterruptor(int icono, String titulo, String subtitulo, boolean estado, android.widget.CompoundButton.OnCheckedChangeListener cambio) {
+            LinearLayout fila = new LinearLayout(this);
+            fila.setOrientation(LinearLayout.HORIZONTAL);
+            fila.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            fila.setPadding(0, 24, 0, 24);
+            ImageView ic = new ImageView(this);
+            ic.setImageResource(icono);
+            ic.setColorFilter(txtSecondary);
+            int tam = (int) (24 * getResources().getDisplayMetrics().density);
+            int margen = (int) (20 * getResources().getDisplayMetrics().density);
+            LinearLayout.LayoutParams lpIcon = new LinearLayout.LayoutParams(tam, tam);
+            lpIcon.setMargins(0, 0, margen, 0);
+            fila.addView(ic, lpIcon);
+            LinearLayout textos = new LinearLayout(this);
+            textos.setOrientation(LinearLayout.VERTICAL);
+            TextView t = new TextView(this);
+            t.setText(titulo);
+            t.setTextSize(16);
+            t.setTextColor(txtPrimary);
+            TextView sub = new TextView(this);
+            sub.setText(subtitulo);
+            sub.setTextSize(13);
+            sub.setTextColor(txtSecondary);
+            textos.addView(t);
+            textos.addView(sub);
+            fila.addView(textos, new LinearLayout.LayoutParams(0, -2, 1));
+            Switch sw = new Switch(this);
+            sw.setChecked(estado);
+            sw.setOnCheckedChangeListener(cambio);
+            fila.addView(sw);
+            list.addView(fila);
+          }
+
+          ZZ4
+          python3 filas.py
+      - run: |
+          cat > usar_filas.py <<'ZZ5'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          viejo = open('viejo.txt', encoding='utf-8').read()
+          nuevo = open('nuevo.txt', encoding='utf-8').read()
+          assert s.count(viejo) == 1
+          s = s.replace(viejo, nuevo, 1)
+          open(j, 'w', encoding='utf-8').write(s)
+          ZZ5
+          cat > viejo.txt <<'ZZ6'
+          text("Personalización", 20);
+              text("Color de acento", 15);
+              LinearLayout fila = new LinearLayout(this);
+              String[] nombresColor = {"Verde azulado", "Azul", "Violeta", "Naranja"};
+              for (int i = 0; i < 4; i++) {
+                int ii = i;
+                Button c = new Button(this);
+                c.setText(nombresColor[i]);
+                c.setAllCaps(false);
+                c.setOnClickListener(v -> { getPreferences(0).edit().putInt("color_idx", ii).apply(); recreate(); });
+                fila.addView(c);
+              }
+              list.addView(fila);
+              Switch modoClaro = new Switch(this);
+              modoClaro.setText("Modo claro");
+              modoClaro.setChecked(claro);
+              modoClaro.setOnCheckedChangeListener((v, on) -> { getPreferences(0).edit().putBoolean("claro", on).apply(); recreate(); });
+              list.addView(modoClaro);
+          ZZ6
+          cat > nuevo.txt <<'ZZ7'
+          text("Personalización", 20);
+              filaAjuste(R.drawable.paleta, "Color de acento", NOMBRES_COLOR[colorIdx], () -> {
+                new AlertDialog.Builder(this).setTitle("Color de acento")
+                  .setItems(NOMBRES_COLOR, (d, i) -> { getPreferences(0).edit().putInt("color_idx", i).apply(); recreate(); }).show();
+              });
+              filaInterruptor(R.drawable.sol, "Modo claro", claro ? "Activado" : "Desactivado", claro, (btn, on) -> { getPreferences(0).edit().putBoolean("claro", on).apply(); recreate(); });
+          ZZ7
+          python3 usar_filas.py
+      - run: |
+          cat > taps.py <<'ZZ8'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('text("Mi teléfono", 20);', open('taps.txt', encoding='utf-8').read())
+          una('private LinearLayout favBox;', 'private LinearLayout favBox;\n  private int tapsSecretos;\n  private long ultimoTap;')
+          open(j, 'w', encoding='utf-8').write(s)
+          ZZ8
+          cat > taps.txt <<'ZZ9'
+          TextView miTelefono = text("Mi teléfono", 20);
+              miTelefono.setOnClickListener(v -> {
+                long ahora = System.currentTimeMillis();
+                if (ahora - ultimoTap > 1500) tapsSecretos = 0;
+                ultimoTap = ahora;
+                tapsSecretos++;
+                if (tapsSecretos >= 7) { tapsSecretos = 0; jugarSerpiente(); }
+              });
+          ZZ9
+          python3 taps.py
+      - run: |
+          cat > serpiente.py <<'ZZA'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          marca = '  private void openDev() {'
+          nuevo = open('serpiente.txt', encoding='utf-8').read() + marca
+          assert s.count(marca) >= 1
+          s = s.replace(marca, nuevo, 1)
+          s = s.replace('Versión 1.1.1', 'Versión 1.7e')
+          s = s.replace('DevFácil 1.1.1,', 'DevFácil 1.7e,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 13; versionName '1.1.1'", "versionCode 22; versionName '1.7e'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZA
+          cat > serpiente.txt <<'ZZB'
+          private class SnakeView extends android.view.View {
+            int cols = 14, filas = 20;
+            java.util.LinkedList<int[]> cuerpo = new java.util.LinkedList<>();
+            int[] comida = new int[2];
+            int dx = 1, dy = 0, dxSig = 1, dySig = 0;
+            boolean vivo = true;
+            int puntos = 0;
+            java.util.Random rnd = new java.util.Random();
+            android.graphics.Paint pFondo = new android.graphics.Paint(), pCuerpo = new android.graphics.Paint(), pComida = new android.graphics.Paint(), pCabeza = new android.graphics.Paint(), pHoja = new android.graphics.Paint();
+            Runnable tick = this::avanzar;
+            Runnable onFin;
+
+            SnakeView() {
+              super(MainActivity.this);
+              pFondo.setColor(bgCard);
+              pCuerpo.setColor(accent);
+              pCabeza.setColor(txtPrimary);
+              pComida.setColor(0xFFEF4444);
+              cuerpo.add(new int[]{5, 10});
+              nuevaComida();
+              ui.postDelayed(tick, 220);
+            }
+
+            void nuevaComida() {
+              comida[0] = rnd.nextInt(cols);
+              comida[1] = rnd.nextInt(filas);
+            }
+
+            void avanzar() {
+              if (!vivo) return;
+              dx = dxSig; dy = dySig;
+              int[] cab = cuerpo.getFirst();
+              int nx = cab[0] + dx, ny = cab[1] + dy;
+              if (nx < 0 || ny < 0 || nx >= cols || ny >= filas) { morir(); return; }
+              for (int[] p : cuerpo) if (p[0] == nx && p[1] == ny) { morir(); return; }
+              cuerpo.addFirst(new int[]{nx, ny});
+              if (nx == comida[0] && ny == comida[1]) { puntos++; nuevaComida(); }
+              else cuerpo.removeLast();
+              invalidate();
+              if (vivo) ui.postDelayed(tick, 220);
+            }
+
+            void morir() {
+              vivo = false;
+              if (onFin != null) onFin.run();
+              invalidate();
+            }
+
+            @Override protected void onDraw(android.graphics.Canvas c) {
+              super.onDraw(c);
+              c.drawRect(0, 0, getWidth(), getHeight(), pFondo);
+              float cw = getWidth() / (float) cols, ch = getHeight() / (float) filas;
+              float mcx = comida[0] * cw + cw / 2, mcy = comida[1] * ch + ch / 2, mr = Math.min(cw, ch) / 2.6f;
+              c.drawCircle(mcx - mr * 0.3f, mcy + mr * 0.15f, mr * 0.75f, pComida);
+              c.drawCircle(mcx + mr * 0.3f, mcy + mr * 0.15f, mr * 0.75f, pComida);
+              pHoja.setColor(0xFF22C55E);
+              c.drawOval(mcx - mr * 0.1f, mcy - mr * 1.2f, mcx + mr * 0.5f, mcy - mr * 0.5f, pHoja);
+              boolean primero = true;
+              for (int[] p : cuerpo) {
+                c.drawRect(p[0] * cw + 2, p[1] * ch + 2, p[0] * cw + cw - 2, p[1] * ch + ch - 2, primero ? pCabeza : pCuerpo);
+                primero = false;
+              }
+            }
+
+            void detener() { ui.removeCallbacks(tick); }
+          }
+
+          private void jugarSerpiente() {
+            float d = getResources().getDisplayMetrics().density;
+            Dialog dlg = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            FrameLayout raiz = new FrameLayout(this);
+            raiz.setBackgroundColor(bgPage);
+            SnakeView juego = new SnakeView();
+            FrameLayout.LayoutParams lpJuego = new FrameLayout.LayoutParams(-1, -1);
+            lpJuego.setMargins(0, (int) (160 * d), 0, (int) (240 * d));
+            raiz.addView(juego, lpJuego);
+
+            TextView titulo = new TextView(this);
+            titulo.setText("Serpiente del desarrollador");
+            titulo.setTextColor(txtPrimary);
+            titulo.setTextSize(18);
+            titulo.setGravity(android.view.Gravity.CENTER);
+            titulo.setPadding(0, (int) (40 * d), 0, 0);
+            raiz.addView(titulo, new FrameLayout.LayoutParams(-1, -2, android.view.Gravity.TOP));
+
+            int record = getPreferences(0).getInt("record_serpiente", 0);
+            TextView marcador = new TextView(this);
+            marcador.setTextColor(accent);
+            marcador.setTextSize(16);
+            marcador.setGravity(android.view.Gravity.CENTER);
+            marcador.setText("Puntos: 0   Récord: " + record);
+            FrameLayout.LayoutParams lpM = new FrameLayout.LayoutParams(-1, -2, android.view.Gravity.TOP);
+            lpM.topMargin = (int) (90 * d);
+            raiz.addView(marcador, lpM);
+
+            juego.onFin = () -> {
+              if (juego.puntos > record) getPreferences(0).edit().putInt("record_serpiente", juego.puntos).apply();
+            };
+
+            Runnable refrescar = new Runnable() {
+              public void run() {
+                int rec = Math.max(record, juego.puntos);
+                marcador.setText((juego.vivo ? "Puntos: " : "Perdiste. Puntos: ") + juego.puntos + "   Récord: " + rec);
+                if (juego.vivo) ui.postDelayed(this, 200);
+              }
+            };
+            ui.postDelayed(refrescar, 200);
+
+            LinearLayout controles = new LinearLayout(this);
+            controles.setOrientation(LinearLayout.VERTICAL);
+            controles.setGravity(android.view.Gravity.CENTER);
+            controles.setPadding(0, 0, 0, (int) (12 * d));
+            int lado = (int) (64 * d);
+            LinearLayout.LayoutParams lpBoton = new LinearLayout.LayoutParams(lado, lado);
+            LinearLayout.LayoutParams lpHueco = new LinearLayout.LayoutParams(lado, lado);
+            Button arriba = new Button(this); arriba.setText("▲"); arriba.setTextSize(20); arriba.setLayoutParams(lpBoton);
+            LinearLayout fila = new LinearLayout(this);
+            Button izq = new Button(this); izq.setText("◀"); izq.setTextSize(20); izq.setLayoutParams(lpBoton);
+            Button der = new Button(this); der.setText("▶"); der.setTextSize(20); der.setLayoutParams(lpBoton);
+            Button abajo = new Button(this); abajo.setText("▼"); abajo.setTextSize(20); abajo.setLayoutParams(lpBoton);
+            arriba.setOnClickListener(v -> { if (juego.dy == 0) { juego.dxSig = 0; juego.dySig = -1; } });
+            abajo.setOnClickListener(v -> { if (juego.dy == 0) { juego.dxSig = 0; juego.dySig = 1; } });
+            izq.setOnClickListener(v -> { if (juego.dx == 0) { juego.dxSig = -1; juego.dySig = 0; } });
+            der.setOnClickListener(v -> { if (juego.dx == 0) { juego.dxSig = 1; juego.dySig = 0; } });
+            View hueco = new View(this);
+            hueco.setLayoutParams(lpHueco);
+            fila.addView(izq); fila.addView(hueco); fila.addView(der);
+            controles.addView(arriba);
+            controles.addView(fila);
+            controles.addView(abajo);
+            FrameLayout.LayoutParams lpC = new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+            lpC.bottomMargin = (int) (90 * d);
+            raiz.addView(controles, lpC);
+
+            Button cerrar = new Button(this);
+            cerrar.setText("Cerrar");
+            cerrar.setOnClickListener(v -> dlg.dismiss());
+            FrameLayout.LayoutParams lpX = new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+            lpX.bottomMargin = (int) (20 * d);
+            raiz.addView(cerrar, lpX);
+
+            dlg.setContentView(raiz);
+            dlg.setOnDismissListener(x -> juego.detener());
+            dlg.show();
+          }
+
+          ZZB
+          python3 serpiente.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.7e, path: app/build/outputs/apk/debug/app-debug.apk }
