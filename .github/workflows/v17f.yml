@@ -1,0 +1,107 @@
+name: DevFacil 1.7f
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > base.py <<'ZZ1'
+          import subprocess, textwrap
+          y = open('.github/workflows/v17e.yml', encoding='utf-8').read()
+          partes = y.split("- run: |\n")
+          for p in partes[1:]:
+              base = textwrap.dedent(p.split("\n      - ", 1)[0])
+              open('paso.sh', 'w', encoding='utf-8').write(base + '\n')
+              subprocess.run(['bash', '-e', 'paso.sh'], check=True)
+          ZZ1
+          python3 base.py
+      - run: |
+          cat > ajustes.py <<'ZZ2'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('pCabeza.setColor(txtPrimary);', 'pCabeza.setColor(0xFF15803D);')
+          una('pCuerpo.setColor(accent);', 'pCuerpo.setColor(0xFF22C55E);')
+          una('''boolean primero = true;
+                for (int[] p : cuerpo) {
+                  c.drawRect(p[0] * cw + 2, p[1] * ch + 2, p[0] * cw + cw - 2, p[1] * ch + ch - 2, primero ? pCabeza : pCuerpo);
+                  primero = false;
+                }''', '''boolean primero = true;
+                for (int[] p : cuerpo) {
+                  float rx = p[0] * cw + 2, ry = p[1] * ch + 2, rx2 = p[0] * cw + cw - 2, ry2 = p[1] * ch + ch - 2;
+                  c.drawRoundRect(rx, ry, rx2, ry2, 6, 6, primero ? pCabeza : pCuerpo);
+                  if (primero) {
+                    pOjo.setColor(0xFFFFFFFF);
+                    float ex = rx + (rx2 - rx) * 0.3f, ex2 = rx + (rx2 - rx) * 0.7f, ey = ry + (ry2 - ry) * 0.35f;
+                    c.drawCircle(ex, ey, (rx2 - rx) * 0.12f, pOjo);
+                    c.drawCircle(ex2, ey, (rx2 - rx) * 0.12f, pOjo);
+                  }
+                  primero = false;
+                }''')
+          una('android.graphics.Paint pFondo = new android.graphics.Paint(), pCuerpo = new android.graphics.Paint(), pComida = new android.graphics.Paint(), pCabeza = new android.graphics.Paint(), pHoja = new android.graphics.Paint();', 'android.graphics.Paint pFondo = new android.graphics.Paint(), pCuerpo = new android.graphics.Paint(), pComida = new android.graphics.Paint(), pCabeza = new android.graphics.Paint(), pHoja = new android.graphics.Paint(), pOjo = new android.graphics.Paint();')
+          una('''SnakeView() {
+                super(MainActivity.this);''', '''SnakeView() {
+                super(MainActivity.this);
+                setOnTouchListener((v, ev) -> {
+                  if (ev.getAction() == android.view.MotionEvent.ACTION_DOWN) { tocX = ev.getX(); tocY = ev.getY(); }
+                  else if (ev.getAction() == android.view.MotionEvent.ACTION_UP) {
+                    float diffX = ev.getX() - tocX, diffY = ev.getY() - tocY;
+                    if (Math.abs(diffX) > Math.abs(diffY)) {
+                      if (diffX > 30 && dx == 0) { dxSig = 1; dySig = 0; }
+                      else if (diffX < -30 && dx == 0) { dxSig = -1; dySig = 0; }
+                    } else {
+                      if (diffY > 30 && dy == 0) { dxSig = 0; dySig = 1; }
+                      else if (diffY < -30 && dy == 0) { dxSig = 0; dySig = -1; }
+                    }
+                  }
+                  return true;
+                });''')
+          una('int dx = 1, dy = 0, dxSig = 1, dySig = 0;', 'int dx = 1, dy = 0, dxSig = 1, dySig = 0;\n    float tocX, tocY;')
+          una('''text("Serpiente del desarrollador");''', 'text("Serpiente del desarrollador: desliza el dedo sobre el tablero");')
+          una('''LinearLayout controles = new LinearLayout(this);
+              controles.setOrientation(LinearLayout.VERTICAL);
+              controles.setGravity(android.view.Gravity.CENTER);
+              controles.setPadding(0, 0, 0, (int) (12 * d));
+              int lado = (int) (64 * d);
+              LinearLayout.LayoutParams lpBoton = new LinearLayout.LayoutParams(lado, lado);
+              LinearLayout.LayoutParams lpHueco = new LinearLayout.LayoutParams(lado, lado);
+              Button arriba = new Button(this); arriba.setText("▲"); arriba.setTextSize(20); arriba.setLayoutParams(lpBoton);
+              LinearLayout fila = new LinearLayout(this);
+              Button izq = new Button(this); izq.setText("◀"); izq.setTextSize(20); izq.setLayoutParams(lpBoton);
+              Button der = new Button(this); der.setText("▶"); der.setTextSize(20); der.setLayoutParams(lpBoton);
+              Button abajo = new Button(this); abajo.setText("▼"); abajo.setTextSize(20); abajo.setLayoutParams(lpBoton);
+              arriba.setOnClickListener(v -> { if (juego.dy == 0) { juego.dxSig = 0; juego.dySig = -1; } });
+              abajo.setOnClickListener(v -> { if (juego.dy == 0) { juego.dxSig = 0; juego.dySig = 1; } });
+              izq.setOnClickListener(v -> { if (juego.dx == 0) { juego.dxSig = -1; juego.dySig = 0; } });
+              der.setOnClickListener(v -> { if (juego.dx == 0) { juego.dxSig = 1; juego.dySig = 0; } });
+              View hueco = new View(this);
+              hueco.setLayoutParams(lpHueco);
+              fila.addView(izq); fila.addView(hueco); fila.addView(der);
+              controles.addView(arriba);
+              controles.addView(fila);
+              controles.addView(abajo);
+              FrameLayout.LayoutParams lpC = new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+              lpC.bottomMargin = (int) (90 * d);
+              raiz.addView(controles, lpC);
+
+              ''', '')
+          una('lpJuego.setMargins(0, (int) (160 * d), 0, (int) (240 * d));', 'lpJuego.setMargins(0, (int) (160 * d), 0, (int) (80 * d));')
+          una('Versión 1.7e', 'Versión 1.7f')
+          una('DevFácil 1.7e,', 'DevFácil 1.7f,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 22; versionName '1.7e'", "versionCode 23; versionName '1.7f'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZ2
+          python3 ajustes.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.7f, path: app/build/outputs/apk/debug/app-debug.apk }
