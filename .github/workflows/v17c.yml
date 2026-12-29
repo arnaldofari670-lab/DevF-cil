@@ -1,0 +1,63 @@
+name: DevFacil 1.7c
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > armar.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/v17b.yml', encoding='utf-8').read()
+          partes = y.split("- run: |\n")
+          for p in partes[1:]:
+              base = textwrap.dedent(p.split("\n      - ", 1)[0])
+              open('paso.sh', 'w', encoding='utf-8').write(base + '\n')
+              subprocess.run(['bash', '-e', 'paso.sh'], check=True)
+          FIN
+          python3 armar.py
+      - run: |
+          cat > v17c.py <<'FIN'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('if (vivo) ui.postDelayed(tick, Math.max(70, 150 - puntos * 3));', 'if (vivo) ui.postDelayed(tick, 220);')
+          una('''c.drawCircle(comida[0] * cw + cw / 2, comida[1] * ch + ch / 2, Math.min(cw, ch) / 2.4f, pComida);
+                c.drawCircle(comida[0] * cw + cw * 0.3f, comida[1] * ch + ch * 0.3f, Math.min(cw, ch) * 0.08f, pCabeza);
+                c.drawCircle(comida[0] * cw + cw * 0.7f, comida[1] * ch + ch * 0.3f, Math.min(cw, ch) * 0.08f, pCabeza);''', '''float mcx = comida[0] * cw + cw / 2, mcy = comida[1] * ch + ch / 2, mr = Math.min(cw, ch) / 2.6f;
+                c.drawCircle(mcx - mr * 0.3f, mcy + mr * 0.15f, mr * 0.75f, pComida);
+                c.drawCircle(mcx + mr * 0.3f, mcy + mr * 0.15f, mr * 0.75f, pComida);
+                pHoja.setColor(0xFF22C55E);
+                c.drawOval(mcx - mr * 0.1f, mcy - mr * 1.2f, mcx + mr * 0.5f, mcy - mr * 0.5f, pHoja);''')
+          una('android.graphics.Paint pFondo = new android.graphics.Paint(), pCuerpo = new android.graphics.Paint(), pComida = new android.graphics.Paint(), pCabeza = new android.graphics.Paint();', 'android.graphics.Paint pFondo = new android.graphics.Paint(), pCuerpo = new android.graphics.Paint(), pComida = new android.graphics.Paint(), pCabeza = new android.graphics.Paint(), pHoja = new android.graphics.Paint();')
+          una('''Button arriba = new Button(this); arriba.setText("▲");
+              LinearLayout fila = new LinearLayout(this);
+              Button izq = new Button(this); izq.setText("◀");
+              Button der = new Button(this); der.setText("▶");
+              Button abajo = new Button(this); abajo.setText("▼");''', '''int lado = (int) (64 * d);
+              LinearLayout.LayoutParams lpBoton = new LinearLayout.LayoutParams(lado, lado);
+              Button arriba = new Button(this); arriba.setText("▲"); arriba.setTextSize(20); arriba.setLayoutParams(lpBoton);
+              LinearLayout fila = new LinearLayout(this);
+              Button izq = new Button(this); izq.setText("◀"); izq.setTextSize(20); izq.setLayoutParams(lpBoton);
+              Button der = new Button(this); der.setText("▶"); der.setTextSize(20); der.setLayoutParams(lpBoton);
+              Button abajo = new Button(this); abajo.setText("▼"); abajo.setTextSize(20); abajo.setLayoutParams(lpBoton);
+              LinearLayout.LayoutParams lpHueco = new LinearLayout.LayoutParams(lado, lado);''')
+          una('fila.addView(izq); fila.addView(der);', '''View hueco = new View(this);
+              hueco.setLayoutParams(lpHueco);
+              fila.addView(izq); fila.addView(hueco); fila.addView(der);
+              controles.setPadding(0, 0, 0, (int) (12 * d));''')
+          una('Versión 1.7', 'Versión 1.7c')
+          una('DevFácil 1.7,', 'DevFácil 1.7c,')
+          open(j, 'w', encoding='utf-8').write(s)
+          FIN
+          python3 v17c.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.7c, path: app/build/outputs/apk/debug/app-debug.apk }
