@@ -1,0 +1,24 @@
+name: DevFacil 1.7d
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > v17d.py <<'FIN'
+          import subprocess, textwrap
+          y = open('.github/workflows/v15.yml', encoding='utf-8').read()
+          base = textwrap.dedent(y.split('- run: |\n', 1)[1].split('\n      - uses: gradle', 1)[0])
+          open('base18.sh', 'w', encoding='utf-8').write(base + '\n')
+          subprocess.run(['bash', '-e', 'base18.sh'], check=True)
+          FIN
+          python3 v17d.py
+          icono() {
+            echo "<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"24dp\" android:height=\"24dp\" android:viewportWidth=\"24\" android:viewportHeight=\"24\"><path android:strokeColor=\"#2DD4BF\" android:strokeWidth=\"1.8\" android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\" android:pathData=\"$2\"/></vector>" > app/src/main/res/drawable/$1.xml
+          }
+          icono paleta "M5,5H19V19H5Z M9,9m-2,0a2,2 0,1 0,4 0a2,2 0,1 0,-4 0"
+          icono sol "M12,12m-4,0a4,4 0,1 0,8 0a4,4 0,1 0,-8 0 M12,2V5 M12,19V22 M2,12H5 M19,12H22 M4.9,4.9L7,7 M17,17L19.1,19.1 M4.9,19.1L7,17 M17,7L19.1,4.9"
+          cat > v17d2.py <
