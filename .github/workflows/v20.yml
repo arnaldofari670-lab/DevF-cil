@@ -1,0 +1,61 @@
+name: DevFacil 1.8d
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > base.py <<'ZZ1'
+          import subprocess, textwrap
+          y = open('.github/workflows/v18.yml', encoding='utf-8').read()
+          partes = y.split("- run: |\n")
+          for p in partes[1:]:
+              base = textwrap.dedent(p.split("\n      - ", 1)[0])
+              open('paso.sh', 'w', encoding='utf-8').write(base + '\n')
+              subprocess.run(['bash', '-e', 'paso.sh'], check=True)
+          ZZ1
+          python3 base.py
+      - run: |
+          cat > todo.py <<'ZZ2'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('private boolean claro;', 'private boolean claro;\n  private int opacidadBarra;')
+          una('claro = prefs0.getBoolean("claro", false);', 'claro = prefs0.getBoolean("claro", false);\n    opacidadBarra = prefs0.getInt("opacidad_barra", 100);')
+          una('pastilla.setColor(bgPill);', 'pastilla.setColor(((int) (opacidadBarra * 2.55f) << 24) | (bgPill & 0xFFFFFF));')
+          una('bt[i].setForegroundTintList(android.content.res.ColorStateList.valueOf(i == n ? 0xFFE0E7FF : 0xFF9CA3AF));', 'bt[i].setForegroundTintList(android.content.res.ColorStateList.valueOf(i == n ? 0xFFE0E7FF : 0xFFFFFFFF));')
+          una('filaInterruptor(R.drawable.sol, "Modo claro", claro ? "Activado" : "Desactivado", claro, (btn, on) -> { getPreferences(0).edit().putBoolean("claro", on).apply(); recreate(); });', '''filaInterruptor(R.drawable.sol, "Modo claro", claro ? "Activado" : "Desactivado", claro, (btn, on) -> { getPreferences(0).edit().putBoolean("claro", on).apply(); recreate(); });
+              text("Opacidad de la barra flotante", 15);
+              SeekBar sb = new SeekBar(this);
+              sb.setMax(100);
+              sb.setProgress(opacidadBarra);
+              list.addView(sb);
+              sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s2, int v, boolean u) {}
+                public void onStartTrackingTouch(SeekBar s2) {}
+                public void onStopTrackingTouch(SeekBar s2) { getPreferences(0).edit().putInt("opacidad_barra", s2.getProgress()).apply(); recreate(); }
+              });
+              Switch transparente = new Switch(this);
+              transparente.setText("Barra flotante transparente");
+              transparente.setChecked(opacidadBarra <= 30);
+              transparente.setOnCheckedChangeListener((v, on) -> { getPreferences(0).edit().putInt("opacidad_barra", on ? 30 : 100).apply(); recreate(); });
+              list.addView(transparente);''')
+          una('Versión 1.7.10', 'Versión 1.8d')
+          una('DevFácil 1.7.10,', 'DevFácil 1.8d,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 28; versionName '1.7.10'", "versionCode 32; versionName '1.8d'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZ2
+          python3 todo.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.8d, path: app/build/outputs/apk/debug/app-debug.apk }
