@@ -1,0 +1,41 @@
+name: DevFacil 1.8c
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > base.py <<'ZZ1'
+          import subprocess, textwrap
+          y = open('.github/workflows/v19b.yml', encoding='utf-8').read()
+          partes = y.split("- run: |\n")
+          for p in partes[1:]:
+              base = textwrap.dedent(p.split("\n      - ", 1)[0])
+              open('paso.sh', 'w', encoding='utf-8').write(base + '\n')
+              subprocess.run(['bash', '-e', 'paso.sh'], check=True)
+          ZZ1
+          python3 base.py
+      - run: |
+          cat > iconos.py <<'ZZ2'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('bt[i].setForegroundTintList(android.content.res.ColorStateList.valueOf(i == n ? 0xFFE0E7FF : 0xFF9CA3AF));', 'bt[i].setForegroundTintList(android.content.res.ColorStateList.valueOf(i == n ? 0xFFE0E7FF : 0xFFFFFFFF));')
+          s = s.replace('Versión 1.8b', 'Versión 1.8c').replace('DevFácil 1.8b,', 'DevFácil 1.8c,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 30; versionName '1.8b'", "versionCode 31; versionName '1.8c'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZ2
+          python3 iconos.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.8c, path: app/build/outputs/apk/debug/app-debug.apk }
