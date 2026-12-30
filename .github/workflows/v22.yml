@@ -1,0 +1,55 @@
+name: DevFacil 1.8f
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v21.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZ9']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR2
+          python3 replay.py
+      - run: |
+          cat > ajuste2.py <<'ZZA'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('import android.media.*;', 'import android.graphics.RenderEffect;\nimport android.graphics.Shader;\nimport android.media.*;')
+          una('private int opacidadBarra;', 'private int opacidadBarra;\n  private boolean difuminado;')
+          una('opacidadBarra = prefs0.getInt("opacidad_barra", 100);', 'opacidadBarra = prefs0.getInt("opacidad_barra", 100);\n    difuminado = prefs0.getBoolean("difuminado_barra", false);')
+          una('''transparente.setChecked(opacidadBarra <= 30);
+              transparente.setOnCheckedChangeListener((v, on) -> { getPreferences(0).edit().putInt("opacidad_barra", on ? 30 : 100).apply(); recreate(); });''', '''transparente.setChecked(difuminado);
+              transparente.setOnCheckedChangeListener((v, on) -> { getPreferences(0).edit().putBoolean("difuminado_barra", on).apply(); recreate(); });''')
+          una('capas.addView(row, flota);', '''capas.addView(row, flota);
+              if (difuminado) {
+                RenderEffect ef = RenderEffect.createBlurEffect(18f, 18f, Shader.TileMode.CLAMP);
+                s.setRenderEffect(ef);
+                t.setRenderEffect(ef);
+              }''')
+          s = s.replace('ui.postDelayed(tick, 220);', 'ui.postDelayed(tick, 150);')
+          s = s.replace('Versión 1.8e', 'Versión 1.8f').replace('DevFácil 1.8e,', 'DevFácil 1.8f,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 33; versionName '1.8e'", "versionCode 34; versionName '1.8f'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZA
+          python3 ajuste2.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.8f, path: app/build/outputs/apk/debug/app-debug.apk }
