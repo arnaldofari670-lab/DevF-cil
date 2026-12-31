@@ -1,0 +1,47 @@
+name: DevFacil 1.9c
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v25b.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZC']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR
+          python3 replay.py
+      - run: |
+          cat > colores2.py <<'ZZD'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('out.setTextColor(0xFF4ADE80);', 'out.setTextColor(txtPrimary);')
+          una('''out.setText("", android.widget.TextView.BufferType.SPANNABLE);''', '''out.setText("", android.widget.TextView.BufferType.SPANNABLE);
+          String avisoInicial = "Terminal de DevFácil (no es Termux completo).\\nPrueba: getprop ro.product.model\\nNo pegues comandos que no entiendas.\\n";''')
+          una('out.setText("Terminal de DevFácil (no es Termux completo).\\nPrueba: getprop ro.product.model\\nNo pegues comandos que no entiendas.\\n");', '''out.setText(avisoInicial, android.widget.TextView.BufferType.SPANNABLE);
+          ((android.text.Spannable) out.getText()).setSpan(new android.text.style.ForegroundColorSpan(0xFFFACC15), 0, avisoInicial.length(), 0);''')
+          s = s.replace('Versión 1.9b', 'Versión 1.9c').replace('DevFácil 1.9b,', 'DevFácil 1.9c,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 45; versionName '1.9b'", "versionCode 46; versionName '1.9c'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZD
+          python3 colores2.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.9c, path: app/build/outputs/apk/debug/app-debug.apk }
