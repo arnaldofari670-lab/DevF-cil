@@ -1,0 +1,101 @@
+name: DevFacil 1.9d
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v25c.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZD']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR
+          python3 replay.py
+      - run: |
+          cat > perdiste.py <<'ZZE'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          marcador = 'void morir() {'
+          i = s.index(marcador)
+          assert s.count(marcador) == 1
+          una('''void morir() {
+              vivo = false;
+              if (onFin != null) onFin.run();
+              invalidate();
+            }''', '''void morir() {
+              vivo = false;
+              if (onFin != null) onFin.run();
+              invalidate();
+              if (onPerdiste != null) ui.postDelayed(() -> onPerdiste.run(), 300);
+            }''')
+          una('Runnable onFin;', 'Runnable onFin;\n    Runnable onPerdiste;')
+          marcador2 = 'dlg.show();\n            }'
+          assert s.count(marcador2) == 1
+          una('''juego.onFin = () -> {
+                if (juego.puntos > record) getPreferences(0).edit().putInt("record_serpiente", juego.puntos).apply();
+              };''', '''juego.onFin = () -> {
+                if (juego.puntos > record) getPreferences(0).edit().putInt("record_serpiente", juego.puntos).apply();
+              };
+              LinearLayout pantallaFin = new LinearLayout(this);
+              pantallaFin.setOrientation(LinearLayout.VERTICAL);
+              pantallaFin.setGravity(android.view.Gravity.CENTER);
+              pantallaFin.setBackgroundColor(0xCC000000);
+              pantallaFin.setVisibility(android.view.View.GONE);
+              TextView msgFin = new TextView(this);
+              msgFin.setTextColor(0xFFFFFFFF);
+              msgFin.setTextSize(22);
+              msgFin.setGravity(android.view.Gravity.CENTER);
+              msgFin.setPadding(0, 0, 0, (int) (24 * d));
+              pantallaFin.addView(msgFin);
+              LinearLayout botonesFin = new LinearLayout(this);
+              Button reiniciar = new Button(this);
+              reiniciar.setText("Reiniciar");
+              reiniciar.setAllCaps(false);
+              Button salir = new Button(this);
+              salir.setText("Salir");
+              salir.setAllCaps(false);
+              salir.setOnClickListener(v -> dlg.dismiss());
+              botonesFin.addView(reiniciar);
+              botonesFin.addView(salir);
+              pantallaFin.addView(botonesFin);
+              raiz.addView(pantallaFin, new FrameLayout.LayoutParams(-1, -1));
+              juego.onPerdiste = () -> {
+                msgFin.setText("Perdiste. Puntos: " + juego.puntos);
+                pantallaFin.setVisibility(android.view.View.VISIBLE);
+              };
+              reiniciar.setOnClickListener(v -> {
+                pantallaFin.setVisibility(android.view.View.GONE);
+                juego.cuerpo.clear();
+                juego.cuerpo.add(new int[]{5, 10});
+                juego.dx = 1; juego.dy = 0; juego.dxSig = 1; juego.dySig = 0;
+                juego.puntos = 0;
+                juego.vivo = true;
+                juego.nuevaComida();
+                ui.postDelayed(juego.tick, 150);
+              });''')
+          una('text("DevFácil", 28);', 'text("DevFácil", 28); text("Versión 1.9d", 13);')
+          s = s.replace('Versión 1.9c', 'Versión 1.9d').replace('DevFácil 1.9c,', 'DevFácil 1.9d,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 46; versionName '1.9c'", "versionCode 47; versionName '1.9d'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZE
+          python3 perdiste.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.9d, path: app/build/outputs/apk/debug/app-debug.apk }
