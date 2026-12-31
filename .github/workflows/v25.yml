@@ -1,0 +1,60 @@
+name: DevFacil 1.9
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v24.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZA']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR
+          python3 replay.py
+      - run: |
+          cat > colorcomando.py <<'ZZB'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('out.append("\\n$ " + c + "\\n");', '''int inicioComando = out.getText().length();
+              out.append("\\n$ " + c + "\\n");
+              int finComando = out.getText().length() - 1;''')
+          una('} catch (Exception e) { res = "Error: " + e.getMessage(); }', '''ok = true;
+                } catch (Exception e) { res = "Error: " + e.getMessage(); }''')
+          una('String res;', 'String res;\n                boolean ok = false;')
+          una('''String f = res;
+                ui.post(() -> { out.append(f); os.post(() -> os.fullScroll(android.view.View.FOCUS_DOWN)); });''', '''String f = res;
+                boolean okf = ok;
+                ui.post(() -> {
+                  if (okf) {
+                    android.text.Spannable sp = (android.text.Spannable) out.getText();
+                    sp.setSpan(new android.text.style.ForegroundColorSpan(accent), inicioComando, finComando, 0);
+                  }
+                  out.append(f);
+                  os.post(() -> os.fullScroll(android.view.View.FOCUS_DOWN));
+                });''')
+          una('TextView out = new TextView(this);', 'android.widget.TextView out = new android.widget.TextView(this);\n          out.setText("", android.widget.TextView.BufferType.SPANNABLE);')
+          s = s.replace('Versión 1.8o', 'Versión 1.9').replace('DevFácil 1.8o,', 'DevFácil 1.9,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 43; versionName '1.8o'", "versionCode 44; versionName '1.9'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZB
+          python3 colorcomando.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.9, path: app/build/outputs/apk/debug/app-debug.apk }
