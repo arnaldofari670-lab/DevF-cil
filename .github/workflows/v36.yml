@@ -1,0 +1,45 @@
+name: DevFacil 1.9s
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v30b.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZI']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR
+          python3 replay.py
+      - run: |
+          cat > record.py <<'ZZO'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('getPreferences(0).edit().putInt("record_serpiente", Math.max(record, juego.puntos)).apply();', '''int recActual = getPreferences(0).getInt("record_serpiente", 0);
+                getPreferences(0).edit().putInt("record_serpiente", Math.max(recActual, juego.puntos)).apply();''')
+          una('int rec = Math.max(record, juego.puntos);', 'int rec = Math.max(getPreferences(0).getInt("record_serpiente", 0), juego.puntos);')
+          s = s.replace('Versión 1.9m', 'Versión 1.9s').replace('DevFácil 1.9m,', 'DevFácil 1.9s,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 56; versionName '1.9m'", "versionCode 62; versionName '1.9s'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZO
+          python3 record.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.9s, path: app/build/outputs/apk/debug/app-debug.apk }
