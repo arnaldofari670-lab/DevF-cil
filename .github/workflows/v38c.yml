@@ -1,0 +1,52 @@
+name: DevFacil 1.9v
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v36.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZO']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR
+          python3 replay.py
+      - run: |
+          cat > arreglo.py <<'ZZR'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          lineas = open(j, encoding='utf-8').read().split('\n')
+          nuevas = []
+          quitadas = 0
+          agregadas = 0
+          for ln in lineas:
+              if 'if (juego.puntos > record)' in ln and 'record_serpiente' in ln:
+                  quitadas += 1
+                  continue
+              nuevas.append(ln)
+              if 'ui.postDelayed(juego.tick, 150);' in ln:
+                  nuevas.append('                ui.postDelayed(refrescar, 200);')
+                  agregadas += 1
+          assert quitadas == 1, 'linea vieja: ' + str(quitadas)
+          assert agregadas == 1, 'reiniciar: ' + str(agregadas)
+          s = '\n'.join(nuevas)
+          s = s.replace('Versión 1.9s', 'Versión 1.9v').replace('DevFácil 1.9s,', 'DevFácil 1.9v,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 62; versionName '1.9s'", "versionCode 65; versionName '1.9v'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZR
+          python3 arreglo.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.9v, path: app/build/outputs/apk/debug/app-debug.apk }
