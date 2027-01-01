@@ -1,0 +1,105 @@
+name: DevFacil 1.9m
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v29.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZH']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR
+          python3 replay.py
+      - run: |
+          cat > realista.py <<'ZZI'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          def reemplazar_metodo(firma, nuevo_cuerpo):
+              global s
+              i = s.index(firma)
+              j2 = s.index('{', i)
+              profundidad = 0
+              k = j2
+              while True:
+                  if s[k] == '{': profundidad += 1
+                  elif s[k] == '}':
+                      profundidad -= 1
+                      if profundidad == 0: break
+                  k += 1
+              s = s[:j2 + 1] + '\n' + nuevo_cuerpo + '\n  }' + s[k + 1:]
+          una('super(MainActivity.this);', 'super(MainActivity.this);\n      pCuerpo.setStrokeCap(android.graphics.Paint.Cap.ROUND);')
+          nuevo = '''super.onDraw(c);
+            c.drawRect(0, 0, getWidth(), getHeight(), pFondo);
+            float cw = getWidth() / (float) cols, ch = getHeight() / (float) filas;
+            float mcx = comida[0] * cw + cw / 2, mcy = comida[1] * ch + ch / 2, mr = Math.min(cw, ch) / 2.6f;
+            c.drawCircle(mcx - mr * 0.3f, mcy + mr * 0.15f, mr * 0.75f, pComida);
+            c.drawCircle(mcx + mr * 0.3f, mcy + mr * 0.15f, mr * 0.75f, pComida);
+            pHoja.setColor(0xFF22C55E);
+            c.drawOval(mcx - mr * 0.1f, mcy - mr * 1.2f, mcx + mr * 0.5f, mcy - mr * 0.5f, pHoja);
+            int n = cuerpo.size();
+            float grosorMax = Math.min(cw, ch) * 0.42f;
+            for (int i = n - 1; i >= 0; i--) {
+              int[] p = cuerpo.get(i);
+              float cx = p[0] * cw + cw / 2, cy = p[1] * ch + ch / 2;
+              float frac = n <= 1 ? 1f : 1f - (i / (float) (n - 1)) * 0.5f;
+              float radio = grosorMax * (0.6f + 0.4f * frac);
+              int verde = (int) (150 + 80 * frac);
+              pCuerpo.setColor(android.graphics.Color.rgb(20, Math.min(255, verde), 90));
+              pCuerpo.setStrokeWidth(radio * 2f);
+              c.drawCircle(cx, cy, radio, pCuerpo);
+              if (i > 0) {
+                int[] sig = cuerpo.get(i - 1);
+                float cx2 = sig[0] * cw + cw / 2, cy2 = sig[1] * ch + ch / 2;
+                c.drawLine(cx, cy, cx2, cy2, pCuerpo);
+              }
+            }
+            int[] cab = cuerpo.getFirst();
+            float hx = cab[0] * cw + cw / 2, hy = cab[1] * ch + ch / 2;
+            float hr = grosorMax * 1.05f;
+            pCabeza.setColor(0xFF15803D);
+            c.drawCircle(hx, hy, hr, pCabeza);
+            float ex1x = hx + dy * hr * 0.45f - dx * hr * 0.1f;
+            float ex1y = hy - dx * hr * 0.45f - dy * hr * 0.1f;
+            float ex2x = hx - dy * hr * 0.45f - dx * hr * 0.1f;
+            float ex2y = hy + dx * hr * 0.45f - dy * hr * 0.1f;
+            pOjo.setColor(0xFFFFFFFF);
+            c.drawCircle(ex1x, ex1y, hr * 0.22f, pOjo);
+            c.drawCircle(ex2x, ex2y, hr * 0.22f, pOjo);
+            android.graphics.Paint pPupila = new android.graphics.Paint();
+            pPupila.setColor(0xFF000000);
+            c.drawCircle(ex1x + dx * hr * 0.08f, ex1y + dy * hr * 0.08f, hr * 0.1f, pPupila);
+            c.drawCircle(ex2x + dx * hr * 0.08f, ex2y + dy * hr * 0.08f, hr * 0.1f, pPupila);
+            android.graphics.Paint pLengua = new android.graphics.Paint();
+            pLengua.setColor(0xFFEF4444);
+            pLengua.setStrokeWidth(3f);
+            float lx = hx + dx * hr * 1.3f, ly = hy + dy * hr * 1.3f;
+            c.drawLine(hx + dx * hr, hy + dy * hr, lx, ly, pLengua);
+            c.drawLine(lx, ly, lx + dy * hr * 0.25f - dx * hr * 0.1f, ly - dx * hr * 0.25f - dy * hr * 0.1f, pLengua);
+            c.drawLine(lx, ly, lx - dy * hr * 0.25f - dx * hr * 0.1f, ly + dx * hr * 0.25f - dy * hr * 0.1f, pLengua);'''
+          reemplazar_metodo('protected void onDraw(android.graphics.Canvas c) {', nuevo)
+          s = s.replace('Versión 1.9k', 'Versión 1.9m').replace('DevFácil 1.9k,', 'DevFácil 1.9m,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 54; versionName '1.9k'", "versionCode 56; versionName '1.9m'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZI
+          python3 realista.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.9m, path: app/build/outputs/apk/debug/app-debug.apk }
