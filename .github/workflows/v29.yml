@@ -1,0 +1,44 @@
+name: DevFacil 1.9k
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v28b.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZG']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR
+          python3 replay.py
+      - run: |
+          cat > record.py <<'ZZH'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('msgFin.setText("Game over. Puntos: " + juego.puntos);', '''getPreferences(0).edit().putInt("record_serpiente", Math.max(record, juego.puntos)).apply();
+                msgFin.setText("Game over. Puntos: " + juego.puntos);''')
+          s = s.replace('Versión 1.9j', 'Versión 1.9k').replace('DevFácil 1.9j,', 'DevFácil 1.9k,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 53; versionName '1.9j'", "versionCode 54; versionName '1.9k'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZH
+          python3 record.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.9k, path: app/build/outputs/apk/debug/app-debug.apk }
