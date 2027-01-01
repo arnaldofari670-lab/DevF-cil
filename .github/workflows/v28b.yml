@@ -1,0 +1,52 @@
+name: DevFacil 1.9j
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          cat > replay.py <<'RRR'
+          import re, subprocess
+          y = open('.github/workflows/v27.yml', encoding='utf-8').read()
+          for marca in ['RRR', 'ZZF']:
+              m = re.search(r"cat > (\S+) <<'" + marca + r"'\n(.*?)\n          " + marca + r"\n", y, re.S)
+              if not m: continue
+              nombre, codigo = m.group(1), m.group(2)
+              codigo = re.sub(r'^          ', '', codigo, flags=re.M)
+              open(nombre, 'w', encoding='utf-8').write(codigo)
+              subprocess.run(['python3', nombre], check=True)
+          RRR
+          python3 replay.py
+      - run: |
+          cat > ajuste3.py <<'ZZG'
+          j = 'app/src/main/java/com/devfacil/MainActivity.java'
+          s = open(j, encoding='utf-8').read()
+          def una(a, b):
+              global s
+              assert s.count(a) >= 1, a
+              s = s.replace(a, b, 1)
+          una('msgFin.setText("Perdiste. Puntos: " + juego.puntos);', 'msgFin.setText("Game over. Puntos: " + juego.puntos);')
+          una('LinearLayout botonesFin = new LinearLayout(this);', 'LinearLayout botonesFin = new LinearLayout(this);\n              botonesFin.setGravity(android.view.Gravity.CENTER);')
+          una('cerrar.setText("Cerrar");', '''cerrar.setText("Cerrar");
+              cerrar.setAllCaps(false);
+              android.graphics.drawable.GradientDrawable gCerrar = new android.graphics.drawable.GradientDrawable();
+              gCerrar.setColor(accent);
+              gCerrar.setCornerRadius(40 * d);
+              cerrar.setBackground(gCerrar);
+              cerrar.setTextColor(accentTxt);
+              cerrar.setStateListAnimator(null);''')
+          s = s.replace('Versión 1.9h', 'Versión 1.9j').replace('DevFácil 1.9h,', 'DevFácil 1.9j,')
+          open(j, 'w', encoding='utf-8').write(s)
+          g = 'app/build.gradle'
+          gs = open(g, encoding='utf-8').read().replace("versionCode 51; versionName '1.9h'", "versionCode 53; versionName '1.9j'")
+          open(g, 'w', encoding='utf-8').write(gs)
+          ZZG
+          python3 ajuste3.py
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DevFacil-1.9j, path: app/build/outputs/apk/debug/app-debug.apk }
